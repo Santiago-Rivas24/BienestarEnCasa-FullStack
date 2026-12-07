@@ -1,0 +1,461 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Mis Servicios - Bienestar en Casa{% endblock %}
+
+{% block extra_head %}
+<style>
+  :root {
+  --font-main: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-size: 16px;
+  --font-xs: .75rem;
+  --font-sm: .875rem;
+  --font-md: var(--font-size);
+  --font-lg: 1.25rem;
+  --font-xl: 2.25rem;
+  --radius: 0.625rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  --background: #ffffff;
+  --foreground: #030213;
+  --primary: #1a68ff;
+  --primary-hover: #0052e0;
+  --primary-dark: #030213;
+  --secondary: #00a88f;
+  --muted: #ececf0;
+  --muted-foreground: #717182;
+  --border: rgba(0, 0, 0, 0.1);
+  --input-background: #f3f3f5;
+}
+  body { font-family: var(--font-main); }
+  #modalNuevoServicio button[type="submit"], #btnAbrirModalServicio { background-color: var(--primary) !important; font-family: inherit; }
+  #modalNuevoServicio button[type="submit"]:hover, #btnAbrirModalServicio:hover { background-color: var(--primary-hover) !important; }
+  #gridMisServicios a[href*="/editar/"] { background-color: var(--primary) !important; color: #fff !important; border-color: var(--primary) !important; font-family: inherit; }
+  #gridMisServicios a[href*="/editar/"]:hover { background-color: var(--primary-hover) !important; border-color: var(--primary-hover) !important; }
+  #modalNuevoServicio, #modalEliminarServicio { font-family: var(--font-main); }
+  #modalNuevoServicio button, #modalEliminarServicio button, #gridMisServicios button { font-family: inherit; }
+</style>
+{% endblock %}
+
+{% block header_nav %}
+    {% include 'nav_proveedor.html' %}
+{% endblock %}
+
+{% block body %}
+<div style="background-color: #f8fafc; min-height: calc(100vh - 72px); padding: 2.5rem 1rem; font-family: var(--font-main); box-sizing: border-box;">
+  <div style="max-width: 68rem; margin: 0 auto;">
+    
+    <!-- Encabezado -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+      <div>
+        <h1 style="font-size: var(--font-xl); font-weight: 800; color: #0f172a; margin: 0 0 0.25rem 0;">
+          Mis Servicios
+        </h1>
+        <p style="color: #64748b; font-size: var(--font-md); margin: 0;">
+          Administra el catálogo de servicios que ofreces a los clientes.
+        </p>
+      </div>
+
+      <button type="button" id="btnAbrirModalServicio" style="background-color: #1A68FF; color: #ffffff; font-weight: 700; padding: 0.75rem 1.25rem; border-radius: 0.75rem; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; font-size: var(--font-sm);">
+        <svg style="width: 1.1rem; height: 1.1rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+        Agregar nuevo servicio
+      </button>
+    </div>
+
+    <!-- Rejilla de Servicios -->
+    <div id="gridMisServicios" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.25rem;">
+      <div style="background-color: #ffffff; border-radius: 1.25rem; border: 1px solid #e2e8f0; padding: 3rem; text-align: center; color: #64748b; grid-column: 1 / -1;">
+        Cargando tus servicios registrados...
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL CREAR NUEVO SERVICIO -->
+<div id="modalNuevoServicio" style="display: none; position: fixed; inset: 0; background-color: rgba(15, 23, 42, 0.5); backdrop-filter: blur(4px); z-index: 9999; align-items: center; justify-content: center; padding: 1rem;">
+  <div style="background-color: #ffffff; border-radius: 1.25rem; width: 100%; max-width: 32rem; padding: 2rem; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); box-sizing: border-box; position: relative;">
+    
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+      <h2 style="font-size: var(--font-lg); font-weight: 800; color: #0f172a; margin: 0;">Agregar nuevo servicio</h2>
+      <button type="button" id="btnCerrarModalServicio" style="background: none; border: none; font-size: var(--font-lg); color: #64748b; cursor: pointer; line-height: 1;">×</button>
+    </div>
+
+    <div id="msjModalServicio"></div>
+
+    <form id="formCrearServicio" novalidate>
+      {% csrf_token %}
+      <div style="margin-bottom: 1rem;">
+        <label style="display: block; font-size: var(--font-sm); font-weight: 600; color: #334155; margin-bottom: 0.35rem;">Nombre del servicio *</label>
+        <input type="text" id="inputNombreServicio" required placeholder="Ej: Masaje a domicilio" style="width: 100%; box-sizing: border-box; padding: 0.75rem; border-radius: 0.75rem; border: 1px solid #e2e8f0; outline: none; font-size: var(--font-sm);">
+      </div>
+
+      <div style="margin-bottom: 1rem;">
+        <label style="display: block; font-size: var(--font-sm); font-weight: 600; color: #334155; margin-bottom: 0.35rem;">Categoría *</label>
+        <select id="selectCategoriaServicio" style="width: 100%; box-sizing: border-box; padding: 0.75rem; border-radius: 0.75rem; border: 1px solid #e2e8f0; outline: none; font-size: var(--font-sm); background: #fff;">
+          <option value="">-- Selecciona una categoría --</option>
+        </select>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+        <div>
+          <label style="display: block; font-size: var(--font-sm); font-weight: 600; color: #334155; margin-bottom: 0.35rem;">Precio ($ COP) *</label>
+          <input type="number" id="inputPrecioServicio" required min="1000" step="500" placeholder="30000" style="width: 100%; box-sizing: border-box; padding: 0.75rem; border-radius: 0.75rem; border: 1px solid #e2e8f0; outline: none; font-size: var(--font-sm);">
+        </div>
+
+        <div>
+          <label style="display: block; font-size: var(--font-sm); font-weight: 600; color: #334155; margin-bottom: 0.35rem;">Duración (min) *</label>
+          <input type="number" id="inputDuracionServicio" required min="15" step="15" value="60" style="width: 100%; box-sizing: border-box; padding: 0.75rem; border-radius: 0.75rem; border: 1px solid #e2e8f0; outline: none; font-size: var(--font-sm);">
+        </div>
+      </div>
+
+      <div style="margin-bottom: 1rem;">
+        <label style="display: block; font-size: var(--font-sm); font-weight: 600; color: #334155; margin-bottom: 0.35rem;">Estado del Servicio</label>
+        <select name="selectEstadoServicio" id="selectEstadoServicio" style="width: 100%; box-sizing: border-box; padding: 0.75rem; border-radius: 0.75rem; border: 1px solid #e2e8f0; outline: none; font-size: var(--font-sm); background: #fff;">
+          <option value="ACTIVO">Activo</option>
+          <option value="INACTIVO">Inactivo</option>
+        </select>
+      </div>
+
+      <div style="margin-bottom: 1.5rem;">
+        <label style="display: block; font-size: var(--font-sm); font-weight: 600; color: #334155; margin-bottom: 0.35rem;">Descripción del servicio (opcional)</label>
+        <textarea id="inputDescServicio" rows="3" placeholder="Detalla lo que incluye el servicio..." style="width: 100%; box-sizing: border-box; padding: 0.75rem; border-radius: 0.75rem; border: 1px solid #e2e8f0; outline: none; font-size: var(--font-sm); resize: vertical;"></textarea>
+      </div>
+
+      <button type="submit" id="btnGuardarServicio" style="width: 100%; background-color: #1A68FF; color: #ffffff; font-weight: 700; padding: 0.85rem; border-radius: 0.75rem; border: none; font-size: var(--font-md); cursor: pointer;">
+        Guardar servicio
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Personalizado de Confirmación de Eliminación -->
+<div id="modalEliminarServicio" style="display: none; position: fixed; inset: 0; background-color: rgba(15, 23, 42, 0.5); backdrop-filter: blur(4px); z-index: 9999; align-items: center; justify-content: center; padding: 1rem;">
+  <div style="background-color: #ffffff; border-radius: 1.25rem; max-width: 24rem; width: 100%; padding: 1.75rem; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04); text-align: center; border: 1px solid #e2e8f0;">
+    
+    <div style="width: 3rem; height: 3rem; background-color: #fef2f2; color: #ef4444; border-radius: 9999px; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem auto;">
+      <svg style="width: 1.5rem; height: 1.5rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+      </svg>
+    </div>
+
+    <h3 style="font-size: var(--font-md); font-weight: 800; color: #0f172a; margin: 0 0 0.5rem 0;">¿Eliminar este Servicio?</h3>
+    <p style="color: #64748b; font-size: var(--font-sm); margin: 0 0 1.5rem 0; line-height: 1.4;">
+      ¿Estás seguro de que deseas eliminar este servicio? Esta acción no se puede deshacer.
+    </p>
+
+    <div style="display: flex; gap: 0.75rem;">
+      <button type="button" id="btnCancelarModalServicio" style="flex: 1; background-color: #f1f5f9; color: #475569; font-weight: 700; padding: 0.7rem; border-radius: 0.75rem; border: none; font-size: var(--font-sm); cursor: pointer; transition: background-color 0.2s ease;">
+        Cancelar
+      </button>
+      <button type="button" id="btnConfirmarModalServicio" style="flex: 1; background-color: #ef4444; color: #ffffff; font-weight: 700; padding: 0.7rem; border-radius: 0.75rem; border: none; font-size: var(--font-sm); cursor: pointer; transition: background-color 0.2s ease;">
+        Eliminar
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const grid = document.getElementById('gridMisServicios');
+  const modal = document.getElementById('modalNuevoServicio');
+  const btnAbrir = document.getElementById('btnAbrirModalServicio');
+  const btnCerrar = document.getElementById('btnCerrarModalServicio');
+  const form = document.getElementById('formCrearServicio');
+  const msjBox = document.getElementById('msjModalServicio');
+  const selectCat = document.getElementById('selectCategoriaServicio');
+
+  function mostrarErrorModal(texto) {
+    if (msjBox) {
+      msjBox.innerHTML = '<div style="background-color: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; padding: 0.65rem 0.9rem; border-radius: 0.65rem; font-size: var(--font-sm); font-weight: 700; margin-bottom: 1rem;">' + escaparHtml(texto) + '</div>';
+    }
+  }
+
+  function escaparHtml(valor) {
+  if (valor == null) return '';
+  const div = document.createElement('div');
+  div.textContent = String(valor);
+  return div.innerHTML;
+}
+
+  var modalEliminarServicio = document.getElementById('modalEliminarServicio');
+  var btnCancelarModalServicio = document.getElementById('btnCancelarModalServicio'); 
+  var btnConfirmarModalServicio = document.getElementById('btnConfirmarModalServicio'); 
+  var servicioIdAEliminar = null;
+
+  window.eliminarServicio = function(servicioId, nombreServicio) {
+    if (!servicioId) return;
+    servicioIdAEliminar = servicioId;
+    modalEliminarServicio.style.display = 'flex';
+  };
+
+  if (btnCancelarModalServicio) {
+    btnCancelarModalServicio.addEventListener('click', function() {
+      modalEliminarServicio.style.display = 'none';
+      servicioIdAEliminar = null;
+    });
+  }
+
+  if (btnConfirmarModalServicio) {
+    btnConfirmarModalServicio.addEventListener('click', function() {
+      if (!servicioIdAEliminar) return;
+
+      var textoOriginal = btnConfirmarModalServicio.textContent;
+      btnConfirmarModalServicio.textContent = 'Eliminando...';
+      btnConfirmarModalServicio.disabled = true;
+
+      window.BEC.api(window.BEC.url(window.BEC.cfg.api.servicio, servicioIdAEliminar), {
+        method: 'DELETE'
+      })
+      .then(function(res) {
+        if (res.ok || res.status === 204) {
+          cargarServiciosProveedor();
+        } else if (res.status === 405) {
+          alert('Esta operación aún no está habilitada en el servidor.');
+        } else if (res.status === 403) {
+          alert('No tienes permiso para eliminar este servicio.');
+        } else {
+          alert('No se pudo eliminar el servicio.');
+        }
+      })
+      .catch(function(err) {
+        console.error('Error al eliminar servicio:', err);
+        alert('Error de conexión al intentar eliminar el servicio.');
+      })
+      .finally(function() {
+        modalEliminarServicio.style.display = 'none';
+        servicioIdAEliminar = null;
+        btnConfirmarModalServicio.textContent = textoOriginal;
+        btnConfirmarModalServicio.disabled = false;
+      });
+    });
+  }
+
+  if (grid) {
+    grid.addEventListener('click', function(evento) {
+      var botonEstado = evento.target.closest('[data-cambiar-estado]');
+      if (botonEstado) {
+        var id = botonEstado.dataset.cambiarEstado;
+        var nuevoEstado = botonEstado.dataset.estadoActual === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO';
+        botonEstado.disabled = true;
+        window.BEC.api(window.BEC.url(window.BEC.cfg.api.servicio, id), {
+          method: 'PATCH',
+          body: { estado: nuevoEstado }
+        }).then(function(respuesta) {
+          if (respuesta.ok) {
+            cargarServiciosProveedor();
+          } else {
+            botonEstado.disabled = false;
+            alert(respuesta.status === 403 ? 'No tienes permiso para cambiar este servicio.' : 'No se pudo cambiar el estado del servicio.');
+          }
+        }).catch(function() {
+          botonEstado.disabled = false;
+          alert('Error de conexión al cambiar el estado del servicio.');
+        });
+        return;
+      }
+
+      var botonEliminar = evento.target.closest('[data-eliminar-servicio]');
+      if (botonEliminar) {
+        window.eliminarServicio(botonEliminar.dataset.eliminarServicio, botonEliminar.dataset.nombreServicio);
+      }
+    });
+  }
+
+  // Cargar Categorías reales desde la API preservando la opción por defecto
+  function cargarCategorias() {
+    selectCat.innerHTML = '<option value="">Cargando categorías...</option>';
+    window.BEC.api(window.BEC.cfg.api.categorias, { method: 'GET' })
+      .then(function(res) {
+        const cats = res.ok ? window.BEC.lista(res.data) : [];
+        let opcionesHTML = '<option value="">-- Selecciona una categoría --</option>';
+
+        if (cats.length > 0) {
+          opcionesHTML += cats.map(c => `<option value="${c.id}">${escaparHtml(c.nombre)}</option>`).join('');
+          selectCat.innerHTML = opcionesHTML;
+        } else {
+          selectCat.innerHTML = '<option value="">No hay categorías disponibles</option>';
+          mostrarErrorModal('No hay categorías disponibles en el sistema. Contacta al administrador.');
+        }
+      })
+      .catch(function() {
+        selectCat.innerHTML = '<option value="">Error al cargar categorías</option>';
+        mostrarErrorModal('No se pudieron cargar las categorías. Intenta nuevamente.');
+      });
+  }
+
+  if (btnAbrir) {
+    btnAbrir.addEventListener('click', function() {
+      if (form) form.reset();
+      if (msjBox) msjBox.innerHTML = '';
+      if (modal) modal.style.display = 'flex';
+      cargarCategorias();
+    });
+  }
+
+  if (btnCerrar) {
+    btnCerrar.addEventListener('click', function() {
+      if (modal) modal.style.display = 'none';
+    });
+  }
+
+  function cargarServiciosProveedor() {
+    window.BEC.api(window.BEC.cfg.api.misServicios, { method: 'GET' })
+      .then(function(res) {
+        if (!res.ok) {
+          grid.innerHTML = `
+            <div style="background-color: #ffffff; border-radius: 1.25rem; border: 1px solid #e2e8f0; padding: 3rem; text-align: center; color: #64748b; grid-column: 1 / -1;">
+              ${res.status === 403 ? 'Solo las cuentas de tipo Proveedor pueden ver este catálogo.' : 'No pudimos cargar tus servicios.'}
+            </div>`;
+          return;
+        }
+
+        const lista = window.BEC.lista(res.data);
+
+        if (lista.length === 0) {
+          grid.innerHTML = `
+            <div style="background-color: #ffffff; border-radius: 1.25rem; border: 1px solid #e2e8f0; padding: 3rem; text-align: center; color: #64748b; grid-column: 1 / -1;">
+              Aún no tienes servicios registrados en tu catálogo.
+            </div>`;
+          return;
+        }
+
+        grid.innerHTML = lista.map(s => {
+          const precio = window.BEC && window.BEC.dinero ? window.BEC.dinero(s.precio) : ('$' + Number(s.precio || 0).toLocaleString('es-CO'));
+          const duracion = s.duracion_minutos || s.duracion || 60;
+          const categoria = (s.categoria_detalle && s.categoria_detalle.nombre)
+            ? s.categoria_detalle.nombre
+            : ((s.categoria && typeof s.categoria === 'object' && s.categoria.nombre)
+              ? s.categoria.nombre
+              : (s.categoria_nombre || 'Sin categoría'));
+          
+          const esActivo = (s.estado === true || String(s.estado).toLowerCase() === 'activo');
+          const textoEstado = esActivo ? 'Activo' : 'Inactivo';
+          const bgColor = esActivo ? '#f0fdf4' : '#fef2f2';
+          const textColor = esActivo ? '#166534' : '#991b1b';
+          const borderColor = esActivo ? '#bbf7d0' : '#fecaca';
+
+          return `
+            <div id="card-servicio-${s.id}" style="background-color: #ffffff; border-radius: 1.25rem; border: 1px solid #e2e8f0; padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 1px 3px rgba(0,0,0,0.02);">
+              <div>
+                <span style="background-color: #ccfbf1; color: #0f766e; font-size: var(--font-sm); font-weight: 640; padding: 0.2rem 0.6rem; border-radius: 9999px; text-transform: uppercase;">${escaparHtml(categoria)}</span>
+                <h3 style="font-size: var(--font-lg); font-weight: 800; color: #0f172a; margin: 0.75rem 0 0.35rem 0;">${escaparHtml(s.nombre)}</h3>
+                <p style="color: #64748b; font-size: var(--font-sm); margin: 0 0 1.25rem 0; line-height: 1.4;">${escaparHtml(s.descripcion || 'Sin descripción.')}</p>
+              </div>
+
+              <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #f1f5f9; padding-top: 1rem;">
+                <div>
+                  <div style="font-size: var(--font-lg); font-weight: 800; color: #0f172a;">${precio}</div>
+                  <span style="font-size: var(--font-sm); color: #94a3b8;">${duracion} min</span>
+                </div>
+
+                <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; justify-content: flex-end;">
+                  <span style="background-color: ${bgColor}; color: ${textColor}; font-size: var(--font-sm); font-weight: 700; padding: 0.25rem 0.65rem; border-radius: 0.5rem; border: 1px solid ${borderColor};">
+                      ${textoEstado}
+                  </span>
+
+                  <a href="/mis-servicios/${s.id}/editar/" style="background-color: #1A68FF; color: #ffffff; border: 1px solid #1A68FF; font-size: var(--font-sm); font-weight: 700; padding: 0.25rem 0.65rem; border-radius: 0.5rem; text-decoration: none;">Editar</a>
+                  <button type="button" data-cambiar-estado="${s.id}" data-estado-actual="${esActivo ? 'ACTIVO' : 'INACTIVO'}" style="background-color: #f8fafc; color: #334155; border: 1px solid #cbd5e1; font-size: var(--font-sm); font-weight: 700; padding: 0.25rem 0.65rem; border-radius: 0.5rem; cursor: pointer;">${esActivo ? 'Desactivar' : 'Activar'}</button>
+                  <button type="button" data-eliminar-servicio="${s.id}" data-nombre-servicio="${escaparHtml(s.nombre || 'este servicio')}" style="background-color: #fef2f2; color: #dc2626; border: 1px solid #fecaca; font-size: var(--font-sm); font-weight: 700; padding: 0.25rem 0.65rem; border-radius: 0.5rem; cursor: pointer; transition: all 0.2s ease;">
+                    Eliminar
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      })
+      .catch(function(err) {
+        console.error("Error cargando servicios:", err);
+      });
+  }
+
+  if (form) {
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const nombreVal = document.getElementById('inputNombreServicio').value.trim();
+      const categoriaVal = document.getElementById('selectCategoriaServicio').value;
+      const precioVal = document.getElementById('inputPrecioServicio').value;
+      const duracionVal = document.getElementById('inputDuracionServicio').value;
+      const estadoVal = document.getElementById('selectEstadoServicio').value;
+
+      const descElem = document.getElementById('inputDescServicio');
+      const descripcionVal = descElem ? descElem.value.trim() : "";
+
+      if (!nombreVal || !categoriaVal || !precioVal || !duracionVal || !estadoVal) {
+        mostrarErrorModal('Completa todos los campos obligatorios (*).');
+        return;
+      }
+
+      const precioNum = parseFloat(precioVal);
+      const duracionNum = parseInt(duracionVal, 10);
+      if (isNaN(precioNum) || precioNum <= 0) {
+        mostrarErrorModal('El precio del servicio debe ser mayor a 0.');
+        return;
+      }
+      if (isNaN(duracionNum) || duracionNum <= 0) {
+        mostrarErrorModal('La duración debe ser al menos de 1 minuto.');
+        return;
+      }
+
+      const payload = {
+        nombre: nombreVal,
+        categoria: parseInt(categoriaVal, 10),
+        precio: precioNum,
+        duracion_minutos: duracionNum,
+        descripcion: descripcionVal,
+        estado: estadoVal.toUpperCase()
+      };
+
+      const btnGuardar = document.getElementById('btnGuardarServicio');
+      if (btnGuardar) {
+        btnGuardar.disabled = true;
+        btnGuardar.textContent = 'Guardando...';
+      }
+
+      window.BEC.api(window.BEC.cfg.api.servicios, {
+        method: 'POST',
+        body: payload
+      })
+      .then(function(res) {
+        if (res.ok || res.status === 201) {
+          form.reset();
+          if (msjBox) msjBox.innerHTML = '';
+          if (modal) modal.style.display = 'none';
+          cargarServiciosProveedor();
+        } else if (res.status === 403) {
+          mostrarErrorModal('Solo las cuentas de tipo Proveedor pueden crear servicios.');
+        } else {
+          var textoErr = window.BEC.extraerError(res.data, 'No se pudo guardar el servicio. Revisa los datos.');
+          mostrarErrorModal(textoErr);
+        }
+      })
+      .catch(function(err) {
+        console.error("Error al guardar servicio:", err);
+        mostrarErrorModal('Error de conexión con el servidor.');
+      })
+      .finally(function() {
+        if (btnGuardar) {
+          btnGuardar.disabled = false;
+          btnGuardar.textContent = 'Guardar servicio';
+        }
+      });
+    });
+  }
+
+  window.BEC.requiereSesion(['PROVEEDOR']).then(function(perfil) {
+    if (!perfil) {
+      if (btnAbrir) btnAbrir.style.display = 'none';
+      grid.innerHTML = `
+        <div style="background-color: #ffffff; border-radius: 1.25rem; border: 1px solid #e2e8f0; padding: 3rem; text-align: center; color: #64748b; grid-column: 1 / -1;">
+          Solo las cuentas de tipo Proveedor pueden gestionar servicios.
+        </div>`;
+      return;
+    }
+    cargarServiciosProveedor();
+  });
+});
+</script>
+{% endblock %}

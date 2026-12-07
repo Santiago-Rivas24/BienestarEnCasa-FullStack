@@ -1,0 +1,574 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Catálogo de Servicios - Bienestar en Casa{% endblock %}
+
+{% block header_nav %}
+    {% include 'nav_cliente.html' %}
+{% endblock %}
+
+{% block extra_head %}
+<style>
+    :root {
+  --font-main: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-size: 16px;
+  --font-xs: .75rem;
+  --font-sm: .875rem;
+  --font-md: var(--font-size);
+  --font-lg: 1.25rem;
+  --font-xl: 2.25rem;
+  --radius: 0.625rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  --background: #ffffff;
+  --foreground: #030213;
+  --primary: #1a68ff;
+  --primary-hover: #0052e0;
+  --primary-dark: #030213;
+  --secondary: #00a88f;
+  --muted: #ececf0;
+  --muted-foreground: #717182;
+  --border: rgba(0, 0, 0, 0.1);
+  --input-background: #f3f3f5;
+}
+    body { font-family: var(--font-main); }
+    .catalog-container { font-family: var(--font-main); }
+    .catalog-container button, .catalog-container a, .catalog-container input { font-family: inherit; }
+    .catalog-container {
+        max-width: 1280px;
+        margin: 32px auto 48px auto;
+        padding: 0 32px;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .catalog-header {
+        text-align: center;
+        margin-bottom: 28px;
+    }
+
+    .catalog-title {
+        font-size: var(--font-xl);
+        font-weight: 800;
+        color: #0F172A;
+        margin-bottom: 6px;
+        letter-spacing: -0.02em;
+    }
+
+    .catalog-subtitle {
+        color: #64748B;
+        font-size: var(--font-md);
+    }
+
+    /* Buscador */
+    .filter-bar {
+        margin-bottom: 20px;
+        width: 100%;
+    }
+
+    .search-input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 14px 20px;
+        border-radius: 14px;
+        border: 1px solid #CBD5E1;
+        background-color: #ffffff;
+        font-size: var(--font-md);
+        color: #0F172A;
+        outline: none;
+        transition: all 0.2s ease;
+    }
+
+    .search-input:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(26, 104, 255, 0.15);
+    }
+
+    /* Sección de Búsqueda de Proveedores */
+    .providers-section {
+        margin-bottom: 32px;
+        background: #F8FAFC;
+        padding: 20px;
+        border-radius: 16px;
+        border: 1px solid #E2E8F0;
+    }
+
+    .section-title {
+        font-size: var(--font-lg);
+        font-weight: 700;
+        color: #1E293B;
+        margin-bottom: 16px;
+    }
+
+    .providers-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 16px;
+    }
+
+    .provider-card {
+        background: #ffffff;
+        border: 1px solid #CBD5E1;
+        border-radius: 12px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .provider-name {
+        font-size: var(--font-md);
+        font-weight: 700;
+        color: #0F172A;
+        margin-bottom: 4px;
+    }
+
+    .provider-desc {
+        font-size: var(--font-sm);
+        color: #64748B;
+        margin-bottom: 12px;
+        display: -webkit-box;
+        line-clamp: 2;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    /* Filtro por categorías */
+    .category-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 32px;
+    }
+
+    .category-btn {
+        padding: 8px 18px;
+        border-radius: 9999px;
+        border: 1px solid #CBD5E1;
+        background-color: #ffffff;
+        color: #475569;
+        font-size: var(--font-sm);
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        white-space: nowrap;
+    }
+
+    .category-btn:hover {
+        border-color: #93C5FD;
+        color: var(--primary);
+    }
+
+    .category-btn.active {
+        background-color: var(--primary);
+        border-color: var(--primary);
+        color: #ffffff !important;
+    }
+
+    /* Rejilla de tarjetas de servicios */
+    .services-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 360px));
+        gap: 24px;
+        width: 100%;
+        justify-content: start;
+    }
+
+    .service-card {
+        background: #ffffff;
+        border: 1px solid #E2E8F0;
+        border-radius: 20px;
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        transition: all 0.2s ease;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+        box-sizing: border-box;
+        min-height: 220px;
+    }
+
+    .service-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.07);
+        border-color: #93C5FD;
+    }
+
+    /* Etiqueta del proveedor en lugar del círculo con ID */
+    .service-provider-badge {
+        display: inline-flex;
+        align-items: center;
+        background-color: #eff6ff;
+        color: var(--primary);
+        font-weight: 700;
+        font-size: var(--font-sm);
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+        margin-bottom: 1rem;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .service-name {
+        font-size: var(--font-lg);
+        font-weight: 800;
+        color: #0F172A;
+        margin-bottom: 4px;
+    }
+
+    .service-category-subtext {
+        color: #64748B;
+        font-size: var(--font-sm);
+        line-height: 1.4;
+        margin-bottom: 24px;
+        flex-grow: 1;
+    }
+
+    .service-card-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 16px;
+        border-top: 1px solid #F1F5F9;
+    }
+
+    .service-price {
+        font-size: var(--font-lg);
+        font-weight: 800;
+        color: #0F172A;
+        line-height: 1;
+    }
+
+    .service-duration {
+        font-size: var(--font-sm);
+        color: #94A3B8;
+        display: block;
+        margin-top: 4px;
+    }
+
+    .btn-request {
+        background-color: var(--primary);
+        color: #ffffff !important;
+        padding: 10px 22px;
+        border-radius: 12px;
+        text-decoration: none;
+        font-weight: 700;
+        font-size: var(--font-sm);
+        transition: background-color 0.2s ease;
+        display: inline-block;
+    }
+
+    .btn-request:hover {
+        background-color: var(--primary-hover);
+    }
+
+    .btn-detail {
+        background-color: #F1F5F9;
+        color: #334155 !important;
+        padding: 10px 14px;
+        border-radius: 12px;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: var(--font-sm);
+        transition: background-color 0.2s ease;
+    }
+
+    .btn-detail:hover {
+        background-color: #E2E8F0;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: #64748B;
+        grid-column: 1 / -1;
+    }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="catalog-container">
+    <div class="catalog-header">
+        <h1 class="catalog-title">Explora Nuestros Servicios</h1>
+        <p class="catalog-subtitle">Encuentra profesionales calificados para atenderte en la comodidad de tu hogar</p>
+    </div>
+
+    <div id="mensajes"></div>
+
+    <div class="filter-bar">
+        <input type="text" id="input-buscar" class="search-input" placeholder="Buscar por servicio o nombre de proveedor...">
+    </div>
+
+    <!-- Sección Dinámica para Búsqueda de Proveedores -->
+    <div class="providers-section" id="seccion-proveedores" hidden>
+        <h2 class="section-title">Proveedores</h2>
+        <div class="providers-grid" id="grid-proveedores"></div>
+    </div>
+
+    <div class="category-filters" id="filtro-categorias"></div>
+
+    <div class="services-grid" id="grid-servicios">
+        <div class="empty-state">Cargando catálogo de servicios...</div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var grid = document.getElementById('grid-servicios');
+    var inputBuscar = document.getElementById('input-buscar');
+    var contenedorFiltros = document.getElementById('filtro-categorias');
+    var btnLogout = document.getElementById('btn-cerrar-sesion');
+    var seccionProveedores = document.getElementById('seccion-proveedores');
+    var gridProveedores = document.getElementById('grid-proveedores');
+
+    var todosLosServicios = [];
+    var mapaCategorias = {};
+    var categoriaActivaId = null;
+
+    function escapeHtml(texto) {
+    if (!texto) return '';
+    var div = document.createElement('div');
+    div.textContent = String(texto);
+    return div.innerHTML;
+}
+
+    function formatearDinero(monto) {
+        if (window.BEC && window.BEC.dinero) {
+            return window.BEC.dinero(monto);
+        }
+        return '$' + Number(monto || 0).toLocaleString('es-CO');
+    }
+
+    function obtenerNombreProveedor(s) {
+        if (s.nombre_proveedor) return s.nombre_proveedor;
+        if (s.proveedor_nombre) return s.proveedor_nombre;
+        if (s.proveedor && typeof s.proveedor === 'object') {
+            var n = s.proveedor.nombres || s.proveedor.nombre || s.proveedor.first_name || '';
+            var a = s.proveedor.apellidos || s.proveedor.apellido || s.proveedor.last_name || '';
+            var completo = (n + ' ' + a).trim();
+            if (completo) return completo;
+            if (s.proveedor.username) return s.proveedor.username;
+        }
+        return 'Proveedor';
+    }
+
+    function obtenerNombreCategoria(s) {
+        if (s.categoria_detalle && s.categoria_detalle.nombre) {
+            return s.categoria_detalle.nombre;
+        }
+        if (s.categoria && typeof s.categoria === 'object' && s.categoria.nombre) {
+            return s.categoria.nombre;
+        }
+        if (s.categoria_nombre) {
+            return s.categoria_nombre;
+        }
+
+        var catId = s.categoria;
+        if (mapaCategorias && mapaCategorias[catId]) {
+            return mapaCategorias[catId];
+        }
+
+        var defaults = {
+            1: 'Peluquería',
+            2: 'Masajes no Médicos',
+            3: 'Manicure y pedicure',
+            4: 'Terapias corporales y spa'
+        };
+
+        return defaults[catId] || 'Categoría general';
+    }
+
+    function obtenerCategoriaId(s) {
+        if (s.categoria && typeof s.categoria === 'object') {
+            return s.categoria.id;
+        }
+        if (s.categoria_detalle && s.categoria_detalle.id != null) {
+            return s.categoria_detalle.id;
+        }
+        return s.categoria;
+    }
+
+    function renderizar(servicios) {
+        if (!grid) return;
+        grid.innerHTML = '';
+
+        if (!Array.isArray(servicios) || servicios.length === 0) {
+            grid.innerHTML = '<div class="empty-state">No se encontraron servicios disponibles.</div>';
+            return;
+        }
+
+        servicios.forEach(function (s) {
+            var urlSolicitud = '/solicitar/' + s.id + '/';
+            var urlDetalleServicio = '/catalogo/' + s.id + '/';
+            var catNombre = obtenerNombreCategoria(s);
+            var proveedorNombre = obtenerNombreProveedor(s);
+            var duracion = s.duracion_minutos || s.duracion || 60;
+
+            var cardHTML = `
+                <div class="service-card">
+                    <div>
+                        <div class="service-provider-badge">${escapeHtml(proveedorNombre)}</div>
+                        <h3 class="service-name">${escapeHtml(s.nombre || 'Servicio sin título')}</h3>
+                        <p class="service-category-subtext">${escapeHtml(catNombre)}</p>
+                    </div>
+                    <div class="service-card-footer">
+                        <div>
+                            <div class="service-price">${formatearDinero(s.precio)}</div>
+                            <span class="service-duration">${duracion} min</span>
+                        </div>
+                        <div style="display:flex; gap:.5rem; flex-wrap:wrap; justify-content:flex-end;">
+                          <a href="${urlDetalleServicio}" class="btn-detail">Ver detalle</a>
+                          <a href="${urlSolicitud}" class="btn-request">Solicitar</a>
+                        </div>
+                    </div>
+                </div>
+            `;
+            grid.insertAdjacentHTML('beforeend', cardHTML);
+        });
+    }
+
+    function buscarProveedores(query) {
+        if (!seccionProveedores || !gridProveedores) return;
+
+        if (!query || query.length < 2) {
+            seccionProveedores.hidden = true;
+            gridProveedores.innerHTML = '';
+            return;
+        }
+
+        var urlApi = '/api/proveedores/';
+
+        fetch(urlApi + '?search=' + encodeURIComponent(query))
+            .then(function (r) {
+                if (!r.ok) return [];
+                return r.json();
+            })
+            .then(function (proveedores) {
+                gridProveedores.innerHTML = '';
+                var lista = window.BEC ? window.BEC.lista(proveedores) : proveedores;
+
+                if (!Array.isArray(lista) || lista.length === 0) {
+                    gridProveedores.innerHTML = '<div class="empty-state">No se encontraron proveedores con el nombre "' + escapeHtml(query) + '".</div>';
+                    seccionProveedores.hidden = false;
+                    return;
+                }
+
+                lista.forEach(function (p) {
+                    var nombreCompleto = escapeHtml((p.nombres || '') + ' ' + (p.apellidos || p.nombre_completo || ''));
+                    var desc = escapeHtml(p.descripcion_profesional || 'Sin descripción profesional registrada.');
+                    
+                    var urlPerfilPublico = '/proveedor/' + p.id + '/';
+
+                    var provCard = `
+                        <div class="provider-card">
+                            <div>
+                                <h3 class="provider-name">${nombreCompleto}</h3>
+                                <p class="provider-desc">${desc}</p>
+                            </div>
+                            <a href="${urlPerfilPublico}" class="btn-detail" style="text-align: center; margin-top: 10px; display: block;">Ver perfil</a>
+                        </div>
+                    `;
+                    gridProveedores.insertAdjacentHTML('beforeend', provCard);
+                });
+
+                seccionProveedores.hidden = false;
+            })
+            .catch(function () {
+                seccionProveedores.hidden = true;
+            });
+    }
+
+    function aplicarFiltros() {
+        var term = inputBuscar ? inputBuscar.value.toLowerCase().trim() : '';
+
+        buscarProveedores(term);
+
+        var filtrados = todosLosServicios.filter(function (s) {
+            var coincideTexto = true;
+            if (term) {
+                var nombre = (s.nombre || '').toLowerCase();
+                var cat = obtenerNombreCategoria(s).toLowerCase();
+                var prov = obtenerNombreProveedor(s).toLowerCase();
+                coincideTexto = nombre.includes(term) || cat.includes(term) || prov.includes(term);
+            }
+
+            var coincideCategoria = true;
+            if (categoriaActivaId !== null) {
+                coincideCategoria = Number(obtenerCategoriaId(s)) === Number(categoriaActivaId);
+            }
+
+            return coincideTexto && coincideCategoria;
+        });
+
+        renderizar(filtrados);
+    }
+
+    function renderizarFiltrosCategoria(categorias) {
+        if (!contenedorFiltros) return;
+
+        var opciones = [{ id: null, nombre: 'Todas' }].concat(
+            categorias.map(function (c) {
+                return { id: c.id, nombre: c.nombre };
+            })
+        );
+
+        contenedorFiltros.innerHTML = opciones.map(function (op) {
+            var clase = 'category-btn' + (categoriaActivaId === op.id ? ' active' : '');
+            var dataId = op.id === null ? '' : op.id;
+            return '<button type="button" class="' + clase + '" data-categoria-id="' + dataId + '">' + escapeHtml(op.nombre) + '</button>';
+        }).join('');
+
+        contenedorFiltros.querySelectorAll('.category-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var idAttr = btn.getAttribute('data-categoria-id');
+                categoriaActivaId = idAttr === '' ? null : parseInt(idAttr, 10);
+
+                contenedorFiltros.querySelectorAll('.category-btn').forEach(function (b) {
+                    b.classList.remove('active');
+                });
+                btn.classList.add('active');
+
+                aplicarFiltros();
+            });
+        });
+    }
+
+    function cargarCatalogo() {
+        var urlApiServicios = window.BEC.cfg.api.servicios;
+        var urlApiCategorias = window.BEC.cfg.api.categorias;
+
+        Promise.all([
+            window.BEC.api(urlApiCategorias).then(function(r) { return r && r.ok ? r.data : null; }).catch(function() { return null; }),
+            window.BEC.api(urlApiServicios).then(function(r) { return r && r.ok ? r.data : null; }).catch(function() { return null; })
+        ]).then(function(respuestas) {
+            var dataCategorias = respuestas[0];
+            var dataServicios = respuestas[1];
+
+            var listaCategorias = window.BEC.lista(dataCategorias);
+            listaCategorias.forEach(function(c) {
+                mapaCategorias[c.id] = c.nombre;
+            });
+            renderizarFiltrosCategoria(listaCategorias);
+
+            todosLosServicios = window.BEC.lista(dataServicios);
+
+            if (dataServicios === null && grid) {
+                grid.innerHTML = '<div class="empty-state">No pudimos cargar el catálogo. Intenta de nuevo en un momento.</div>';
+                return;
+            }
+
+            renderizar(todosLosServicios);
+        });
+    }
+
+    cargarCatalogo();
+
+    if (inputBuscar) {
+        inputBuscar.addEventListener('input', aplicarFiltros);
+    }
+});
+</script>
+{% endblock %}
