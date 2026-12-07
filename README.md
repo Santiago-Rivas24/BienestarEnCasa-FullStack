@@ -65,7 +65,7 @@ BienestarEnCasa/
 ### 1. Clone the repository and create a virtual environment
 
 ```powershell
-git clone https://github.com/Santiago-Rivas24/BienestarEnCasa-FullStack.git (https://github.com/santiagorivas-svg/BienestarEnCasa-FullStack.git)
+git clone https://github.com/Santiago-Rivas24/BienestarEnCasa-FullStack.git
 cd BienestarEnCasa-FullStack
 
 python -m venv env
