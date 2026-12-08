@@ -40,6 +40,7 @@
         grid-template-columns: 1fr 1fr;
         gap: 2rem;
         margin-bottom: 2rem;
+        align-items: start;
     }
     .tarjeta-detalle {
         background-color: #ffffff;
@@ -65,19 +66,114 @@
         padding-left: 0;
         margin-top: 1rem;
     }
-    #d-multimedia {
-        list-style: none;
-        padding-left: 0;
-    }
     .info-item p {
         margin: 0;
     }
-    .seccion-galeria {
-        margin-bottom: 1.5rem;
+
+    /* --- ESTILOS CARRUSEL TIPO INSTAGRAM --- */
+    .ig-carousel {
+        position: relative;
+        width: 100%;
+        border-radius: 14px;
+        overflow: hidden;
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        user-select: none;
     }
-    .seccion-galeria p {
-        margin-bottom: 0.5rem;
+    .ig-track {
+        display: flex;
+        transition: transform 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
+        width: 100%;
     }
+    .ig-slide {
+        min-width: 100%;
+        height: 440px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #f8fafc;
+        position: relative;
+    }
+    .ig-slide img,
+    .ig-slide video {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+    }
+    .ig-slide video {
+        background-color: #000000;
+    }
+    .ig-counter {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        background: rgba(15, 23, 42, 0.72);
+        backdrop-filter: blur(4px);
+        color: #ffffff;
+        font-size: var(--font-xs);
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 9999px;
+        z-index: 3;
+        letter-spacing: 0.03em;
+    }
+    .ig-arrow {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.9);
+        color: #0f172a;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+        z-index: 3;
+        transition: transform 0.15s ease, background-color 0.15s ease, opacity 0.2s ease;
+    }
+    .ig-arrow:hover {
+        background: #ffffff;
+        transform: translateY(-50%) scale(1.06);
+    }
+    .ig-arrow.prev { left: 10px; }
+    .ig-arrow.next { right: 10px; }
+    .ig-arrow[hidden] { display: none; }
+
+    .ig-dots {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 6px;
+        margin-top: 0.85rem;
+    }
+    .ig-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background-color: #cbd5e1;
+        border: none;
+        padding: 0;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .ig-dot.active {
+        background-color: var(--primary);
+        transform: scale(1.25);
+    }
+    .ig-caption {
+        text-align: center;
+        color: #64748b;
+        font-size: var(--font-sm);
+        margin-top: 0.65rem;
+        min-height: 1.25rem;
+    }
+    /* --- FIN ESTILOS CARRUSEL --- */
+
     @media (max-width: 768px) {
         .layout-dos-columnas {
             grid-template-columns: 1fr;
@@ -88,7 +184,7 @@
         justify-content: center;
         gap: 1.25rem;
         margin-top: 2.5rem;
-        margin-bottom: 4rem; /* <-- Separa los botones del footer */
+        margin-bottom: 4rem;
         flex-wrap: wrap;
     }
     .btn-custom {
@@ -167,19 +263,24 @@
                 </div>
             </div>
 
-            <!-- Tarjeta Derecha: Galería del Servicio -->
+            <!-- Tarjeta Derecha: Galería del Servicio tipo Carrusel Instagram -->
             <div class="tarjeta-detalle" id="bloque-multimedia" hidden>
                 <h2>Galería del Servicio</h2>
-                
-                <div id="bloque-imagenes" class="seccion-galeria" hidden>
-                    <p style="font-weight: 700;">Imágenes:</p>
-                    <div id="d-imagenes" style="display: grid; gap: 1rem;"></div>
+
+                <div class="ig-carousel" id="igCarousel">
+                    <span class="ig-counter" id="igCounter" hidden>1 / 1</span>
+                    <div class="ig-track" id="igTrack"></div>
+
+                    <button type="button" class="ig-arrow prev" id="igPrev" aria-label="Anterior" hidden>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                    </button>
+                    <button type="button" class="ig-arrow next" id="igNext" aria-label="Siguiente" hidden>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    </button>
                 </div>
 
-                <div id="bloque-videos" class="seccion-galeria" hidden>
-                    <p style="font-weight: 700;">Videos:</p>
-                    <div id="d-videos" style="display: grid; gap: 1rem;"></div>
-                </div>
+                <div class="ig-dots" id="igDots"></div>
+                <p class="ig-caption" id="igCaption"></p>
             </div>
         </div>
 
@@ -198,6 +299,124 @@
     var h = BEC.h;
     var ID = parseInt("{{ pk }}", 10) || null;
     var TIPOS = { INSUMO: 'Insumo', PRODUCTO: 'Producto', EQUIPO: 'Equipo', FOTO: 'Fotografía', IMAGEN: 'Imagen', VIDEO: 'Video' };
+
+    function iniciarCarrusel(items) {
+        var track = document.getElementById('igTrack');
+        var dotsContainer = document.getElementById('igDots');
+        var counter = document.getElementById('igCounter');
+        var captionEl = document.getElementById('igCaption');
+        var btnPrev = document.getElementById('igPrev');
+        var btnNext = document.getElementById('igNext');
+        var carousel = document.getElementById('igCarousel');
+
+        var indiceActual = 0;
+        var total = items.length;
+        var descripciones = [];
+
+        track.replaceChildren();
+        dotsContainer.replaceChildren();
+
+        items.forEach(function (m, idx) {
+            var url = m.archivo || m.url_o_archivo || '';
+            var desc = (m.descripcion && String(m.descripcion).trim()) ? String(m.descripcion).trim() : '';
+            var tipoUpper = String(m.tipo).toUpperCase();
+            descripciones.push(desc);
+
+            var slide = h('div', { class: 'ig-slide' });
+
+            if (tipoUpper === 'VIDEO') {
+                slide.appendChild(h('video', {
+                    src: url,
+                    controls: 'controls',
+                    preload: 'metadata',
+                    playsinline: 'playsinline'
+                }));
+            } else {
+                slide.appendChild(h('img', {
+                    src: url,
+                    alt: desc || (TIPOS[m.tipo] || 'Imagen del servicio'),
+                    loading: idx === 0 ? 'eager' : 'lazy'
+                }));
+            }
+
+            track.appendChild(slide);
+
+            if (total > 1) {
+                var dot = h('button', {
+                    type: 'button',
+                    class: idx === 0 ? 'ig-dot active' : 'ig-dot',
+                    'aria-label': 'Ir al archivo ' + (idx + 1)
+                });
+                dot.addEventListener('click', function () {
+                    irASlide(idx);
+                });
+                dotsContainer.appendChild(dot);
+            }
+        });
+
+        function pausarVideos() {
+            var videos = track.querySelectorAll('video');
+            videos.forEach(function (v) {
+                if (!v.paused) { v.pause(); }
+            });
+        }
+
+        function irASlide(nuevoIndice) {
+            if (nuevoIndice < 0) nuevoIndice = 0;
+            if (nuevoIndice >= total) nuevoIndice = total - 1;
+            if (nuevoIndice !== indiceActual) {
+                pausarVideos();
+            }
+            indiceActual = nuevoIndice;
+
+            track.style.transform = 'translateX(-' + (indiceActual * 100) + '%)';
+
+            if (total > 1) {
+                counter.hidden = false;
+                counter.textContent = (indiceActual + 1) + ' / ' + total;
+                btnPrev.hidden = (indiceActual === 0);
+                btnNext.hidden = (indiceActual === total - 1);
+
+                var dots = dotsContainer.querySelectorAll('.ig-dot');
+                dots.forEach(function (d, i) {
+                    d.classList.toggle('active', i === indiceActual);
+                });
+            } else {
+                counter.hidden = true;
+                btnPrev.hidden = true;
+                btnNext.hidden = true;
+            }
+
+            captionEl.textContent = descripciones[indiceActual] || '';
+        }
+
+        btnPrev.addEventListener('click', function () {
+            irASlide(indiceActual - 1);
+        });
+
+        btnNext.addEventListener('click', function () {
+            irASlide(indiceActual + 1);
+        });
+
+        // Soporte deslizamiento táctil (swipe) en móvil
+        var touchStartX = 0;
+        carousel.addEventListener('touchstart', function (e) {
+            touchStartX = e.changedTouches[0].screenX;
+        }, { passive: true });
+
+        carousel.addEventListener('touchend', function (e) {
+            var diff = e.changedTouches[0].screenX - touchStartX;
+            if (Math.abs(diff) > 40) {
+                if (diff < 0 && indiceActual < total - 1) {
+                    irASlide(indiceActual + 1);
+                } else if (diff > 0 && indiceActual > 0) {
+                    irASlide(indiceActual - 1);
+                }
+            }
+        }, { passive: true });
+
+        irASlide(0);
+    }
 
     function pintar(s, perfil, miPerfilProveedor) {
         document.title = (s.nombre || 'Servicio') + ' - BienestarEnCasa';
@@ -232,35 +451,17 @@
             });
         }
 
-        // Asignación para imágenes y videos en la galería
+        // Carrusel unificado para imágenes y videos
         if (s.multimedia && s.multimedia.length) {
-            document.getElementById('bloque-multimedia').hidden = false;
-            var divImagenes = document.getElementById('d-imagenes');
-            var divVideos = document.getElementById('d-videos');
-            
-            s.multimedia.forEach(function (m) {
-                var url = m.archivo || m.url_o_archivo || '';
-                var descripcion = m.descripcion || (TIPOS[m.tipo] || m.tipo);
-                var tipoUpper = String(m.tipo).toUpperCase();
-
-                if (tipoUpper === 'FOTO' || tipoUpper === 'IMAGEN') {
-                    document.getElementById('bloque-imagenes').hidden = false;
-                    divImagenes.appendChild(h('img', { 
-                        src: url, 
-                        alt: descripcion, 
-                        loading: 'lazy', 
-                        style: 'display:block;max-width:100%;max-height:360px;border-radius:12px;' 
-                    }));
-                } else if (tipoUpper === 'VIDEO') {
-                    document.getElementById('bloque-videos').hidden = false;
-                    divVideos.appendChild(h('video', { 
-                        src: url, 
-                        controls: 'controls', 
-                        preload: 'metadata', 
-                        style: 'display:block;max-width:100%;max-height:360px;border-radius:12px;' 
-                    }));
-                }
+            var itemsValidos = s.multimedia.filter(function (m) {
+                var t = String(m.tipo).toUpperCase();
+                return t === 'FOTO' || t === 'IMAGEN' || t === 'VIDEO';
             });
+
+            if (itemsValidos.length > 0) {
+                document.getElementById('bloque-multimedia').hidden = false;
+                iniciarCarrusel(itemsValidos);
+            }
         }
 
         var elementos = s.elementos || s.insumos_equipos || [];

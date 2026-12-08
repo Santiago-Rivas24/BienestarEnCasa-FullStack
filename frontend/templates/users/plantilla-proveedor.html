@@ -1043,14 +1043,12 @@ document.addEventListener('DOMContentLoaded', function() {
   // HU-18: Finalizar servicio
   var modalFinalizar = document.getElementById('modalFinalizarServicio');
   var errModalFinalizar = document.getElementById('errModalFinalizarServicio');
-  var inputObsFinalizacion = document.getElementById('inputObsFinalizacion');
   var btnCancelarFinalizar = document.getElementById('btnCancelarFinalizar');
   var btnConfirmarFinalizar = document.getElementById('btnConfirmarFinalizar');
   var solicitudIdFinalizar = null;
 
   window.abrirModalFinalizar = function(id) {
     solicitudIdFinalizar = id;
-    if (inputObsFinalizacion) inputObsFinalizacion.value = '';
     mostrarErrorEnModal(errModalFinalizar, '');
     if (modalFinalizar) modalFinalizar.style.display = 'flex';
   };
@@ -1066,7 +1064,6 @@ document.addEventListener('DOMContentLoaded', function() {
   if (btnConfirmarFinalizar) {
     btnConfirmarFinalizar.addEventListener('click', function() {
       if (!solicitudIdFinalizar) return;
-      var obs = inputObsFinalizacion ? inputObsFinalizacion.value.trim() : '';
       var textoOriginal = btnConfirmarFinalizar.textContent;
       btnConfirmarFinalizar.textContent = 'Finalizando...';
       btnConfirmarFinalizar.disabled = true;
@@ -1074,7 +1071,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
       window.BEC.api(window.BEC.url(window.BEC.cfg.api.solicitudFinalizar, solicitudIdFinalizar), {
         method: 'POST',
-        body: { observaciones_finalizacion: obs }
+        body: { observaciones_finalizacion: '' }
       }).then(function(res) {
         if (!res.ok) {
           mostrarErrorEnModal(errModalFinalizar, extraerErrorApi(res.data, 'No se pudo finalizar el servicio.'));
@@ -1169,13 +1166,10 @@ document.addEventListener('DOMContentLoaded', function() {
 <div id="modalFinalizarServicio" style="display: none; position: fixed; inset: 0; background-color: rgba(15, 23, 42, 0.5); backdrop-filter: blur(4px); z-index: 9999; align-items: center; justify-content: center; padding: 1rem;">
   <div style="background-color: #ffffff; border-radius: 1.25rem; max-width: 26rem; width: 100%; padding: 1.75rem; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); text-align: left; border: 1px solid #e2e8f0;">
     <h3 style="font-size: var(--font-lg); font-weight: 800; color: #0f172a; margin: 0 0 0.4rem 0;">Finalizar servicio</h3>
-    <p style="color: #64748b; font-size: var(--font-sm); margin: 0 0 0.75rem 0; line-height: 1.4;">
+    <p style="color: #64748b; font-size: var(--font-sm); margin: 0 0 1.25rem 0; line-height: 1.4;">
       ¿Confirmas que el servicio fue prestado satisfactoriamente? Esta acción marcará la reserva como <strong>Completada</strong>.
     </p>
     <div id="errModalFinalizarServicio" aria-live="polite" style="margin-bottom: 0.75rem;"></div>
-
-    <label for="inputObsFinalizacion" style="display: block; font-size: var(--font-xs); font-weight: 700; color: #334155; margin-bottom: 0.35rem;">Observaciones de cierre (opcional)</label>
-    <textarea id="inputObsFinalizacion" rows="3" placeholder="Ej: Servicio realizado sin novedades." style="width: 100%; box-sizing: border-box; padding: 0.75rem; border-radius: 0.75rem; border: 1px solid #cbd5e1; background-color: #f8fafc; font-size: var(--font-sm); color: #0f172a; margin-bottom: 1.25rem; resize: vertical; outline: none;"></textarea>
 
     <div style="display: flex; gap: 0.75rem;">
       <button type="button" id="btnCancelarFinalizar" style="flex: 1; background-color: #f1f5f9; color: #475569; font-weight: 700; padding: 0.7rem; border-radius: 0.75rem; border: none; font-size: var(--font-sm); cursor: pointer;">

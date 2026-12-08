@@ -160,7 +160,6 @@ span.flatpickr-weekday { color: var(--muted-foreground); font-size: var(--font-x
                 <label style="display: block; font-size: var(--font-sm); font-weight: 600; color: #334155; margin-bottom: 0.5rem;">
                   Nombre completo <span style="color: #ef4444;">*</span>
                 </label>
-                <!-- El nombre sale del perfil del cliente y no se puede editar aquí (igual que el correo) -->
                 <fieldset class="fieldset-oculto" disabled>
                   <input type="text" id="nombre_cliente" class="form-input-field" placeholder="María González" required readonly aria-readonly="true" title="Se toma de tu perfil. Puedes cambiarlo en Mi perfil.">
                 </fieldset>
@@ -290,7 +289,7 @@ span.flatpickr-weekday { color: var(--muted-foreground); font-size: var(--font-x
             📅 Horario de atención
           </h3>
 
-          <div style="margin-bottom: 1.25rem;">
+          <div id="bloque_dias_defecto" style="margin-bottom: 1.25rem;">
             <span style="font-size: var(--font-xs); font-weight: 700; color: #94a3b8; text-transform: uppercase; display: block; margin-bottom: 0.5rem;">
               DÍAS PERMITIDOS
             </span>
@@ -549,20 +548,18 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   function pintarResumenDisponibilidad() {
-    var contDias = document.getElementById('dias_permitidos');
+    var bloqueDias = document.getElementById('bloque_dias_defecto');
     var contHoras = document.getElementById('lista_horarios');
     var titulo = document.getElementById('titulo_horarios');
     var rapido = document.getElementById('texto_horario_rapido');
     if (!disponibilidadProveedor || !disponibilidadProveedor.configurado) return;
-    if (contDias) {
-      contDias.innerHTML = disponibilidadProveedor.dias.map(function(d) {
-        return '<span class="day-pill">' + NOMBRES[d.dia_semana] + ' ' + d.hora_inicio + '–' + d.hora_fin + '</span>';
-      }).join('');
+    if (bloqueDias) {
+      bloqueDias.style.display = 'none';
     }
     if (titulo) titulo.textContent = 'HORARIO CONFIGURADO POR EL PROVEEDOR';
     if (contHoras) {
       contHoras.innerHTML = disponibilidadProveedor.dias.map(function(d) {
-        return '<span class="time-pill">' + NOMBRES[d.dia_semana] + ': ' + fmt12(d.hora_inicio) + ' – ' + fmt12(d.hora_fin) + '</span>';
+        return '<span class="day-pill">' + NOMBRES[d.dia_semana] + ': ' + fmt12(d.hora_inicio) + ' – ' + fmt12(d.hora_fin) + '</span>';
       }).join('');
     }
     if (rapido) rapido.textContent = 'Solo puedes solicitar dentro del horario que el proveedor configuró.';

@@ -77,6 +77,12 @@
     background: #fff; color: #0f172a;
     font: inherit;
   }
+  .gestion-servicio input:disabled,
+  .gestion-servicio select:disabled,
+  .gestion-servicio button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
   .gestion-servicio textarea {
     resize: vertical;
   }
@@ -131,6 +137,31 @@
     min-width: 0;
     overflow-wrap: anywhere;
   }
+  .badge-limite-media {
+    display: inline-block;
+    margin-left: 0.5rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 9999px;
+    font-size: var(--font-xs);
+    font-weight: 700;
+    background: #eff6ff;
+    color: var(--primary);
+    vertical-align: middle;
+  }
+  .badge-limite-media.lleno {
+    background: #fef2f2;
+    color: #b91c1c;
+  }
+  .aviso-limite-media {
+    background: #fffbeb;
+    color: #92400e;
+    border: 1px solid #fde68a;
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    font-size: var(--font-sm);
+    font-weight: 600;
+    margin-bottom: 1rem;
+  }
   
   input[type="file"]::file-selector-button {
     background: var(--primary);
@@ -142,7 +173,7 @@
     border-radius: 10px;
     cursor: pointer;
 }
-  .gestion-servicio .boton:hover, input[type="file"]::file-selector-button:hover 
+  .gestion-servicio .boton:hover:not(:disabled), input[type="file"]::file-selector-button:hover 
   { background: var(--primary-hover); 
   color: var(--muted);
 }
@@ -245,8 +276,14 @@
 
     <section id="seccionContenidoServicio" hidden>
       <section class="gestion-servicio-tarjeta">
-        <h2>Fotografías y videos</h2>
-        <p>Agrega archivos de referencia para que los clientes los consulten en el detalle del servicio.</p>
+        <h2>
+          Fotografías y videos
+          <span id="contadorMultimedia" class="badge-limite-media">0 / 10 archivos</span>
+        </h2>
+        <p>Agrega hasta 10 archivos de referencia para que los clientes los consulten en el detalle del servicio.</p>
+        <div id="avisoLimiteMultimedia" class="aviso-limite-media" hidden>
+          Has alcanzado el límite máximo de 10 archivos para este servicio. Elimina alguno si deseas subir uno nuevo.
+        </div>
         <form id="formMultimediaServicio" enctype="multipart/form-data">
           {% csrf_token %}
           <div class="rejilla-campos">
@@ -261,7 +298,7 @@
           </div>
           <label for="descripcionMultimedia">Descripción (opcional)</label>
           <input id="descripcionMultimedia" name="descripcion" maxlength="255">
-          <div class="acciones"><button class="boton" type="submit">Agregar archivo</button></div>
+          <div class="acciones"><button class="boton" id="btnAgregarMultimedia" type="submit">Agregar archivo</button></div>
         </form>
         <ul id="listaMultimediaServicio" class="lista-contenido" aria-live="polite"></ul>
       </section>
@@ -294,6 +331,8 @@
 {% block extra_body %}
 <script>
 (function () {
+  var MAX_ARCHIVOS = 10;
+  var totalArchivosActual = 0;
   var api = window.BEC;
   var coincidencia = window.location.pathname.match(/\/mis-servicios\/(\d+)\/editar\/?$/);
   var servicioId = coincidencia ? Number(coincidencia[1]) : null;
@@ -303,6 +342,28 @@
   var formulario = document.getElementById('formGestionServicio');
   var formularioMultimedia = document.getElementById('formMultimediaServicio');
   var formularioElemento = document.getElementById('formElementoServicio');
+
+  function actualizarEstadoLimiteMultimedia(cantidad) {
+    totalArchivosActual = cantidad;
+    var badge = document.getElementById('contadorMultimedia');
+    var aviso = document.getElementById('avisoLimiteMultimedia');
+    var selectTipo = document.getElementById('tipoMultimedia');
+    var inputArchivo = document.getElementById('archivoMultimedia');
+    var inputDesc = document.getElementById('descripcionMultimedia');
+    var btnAgregar = document.getElementById('btnAgregarMultimedia');
+
+    var limiteAlcanzado = cantidad >= MAX_ARCHIVOS;
+
+    if (badge) {
+      badge.textContent = cantidad + ' / ' + MAX_ARCHIVOS + ' archivos';
+      badge.classList.toggle('lleno', limiteAlcanzado);
+    }
+    if (aviso) aviso.hidden = !limiteAlcanzado;
+    if (selectTipo) selectTipo.disabled = limiteAlcanzado;
+    if (inputArchivo) inputArchivo.disabled = limiteAlcanzado;
+    if (inputDesc) inputDesc.disabled = limiteAlcanzado;
+    if (btnAgregar) btnAgregar.disabled = limiteAlcanzado;
+  }
 
   function mostrarMensaje(texto, error) {
     mensaje.replaceChildren();
@@ -380,7 +441,9 @@
       listaMedia.replaceChildren();
       listaElementos.replaceChildren();
       if (respuestas[0].ok) {
-        api.lista(respuestas[0].data).forEach(function (media) {
+        var listaMultimedia = api.lista(respuestas[0].data);
+        actualizarEstadoLimiteMultimedia(listaMultimedia.length);
+        listaMultimedia.forEach(function (media) {
           agregarFila(listaMedia, media.tipo === 'VIDEO' ? 'Video' : 'Fotografía', media.descripcion, media.archivo, media.id, 'multimedia');
         });
       }
@@ -485,8 +548,15 @@
     formularioMultimedia.addEventListener('submit', function (evento) {
       evento.preventDefault();
       if (!servicioId) return;
+      if (totalArchivosActual >= MAX_ARCHIVOS) {
+        mostrarMensaje('Solo puedes subir un máximo de 10 archivos por servicio.', true);
+        return;
+      }
       var archivo = document.getElementById('archivoMultimedia').files[0];
       if (!archivo) return;
+      var btnAgregar = document.getElementById('btnAgregarMultimedia');
+      if (btnAgregar) btnAgregar.disabled = true;
+
       var datos = new FormData();
       datos.append('servicio', String(servicioId));
       datos.append('tipo', document.getElementById('tipoMultimedia').value);
@@ -494,13 +564,17 @@
       datos.append('descripcion', document.getElementById('descripcionMultimedia').value.trim());
       api.api(api.cfg.api.multimedia, { method: 'POST', body: datos }).then(function (respuesta) {
         if (!respuesta.ok) {
+          if (btnAgregar) btnAgregar.disabled = totalArchivosActual >= MAX_ARCHIVOS;
           mostrarMensaje(errorApi(respuesta), true);
           return;
         }
         formularioMultimedia.reset();
         mostrarMensaje('El archivo se asoció al servicio.', false);
         cargarContenido();
-      }).catch(function () { mostrarMensaje('No se pudo cargar el archivo.', true); });
+      }).catch(function () {
+        if (btnAgregar) btnAgregar.disabled = totalArchivosActual >= MAX_ARCHIVOS;
+        mostrarMensaje('No se pudo cargar el archivo.', true);
+      });
     });
 
     formularioElemento.addEventListener('submit', function (evento) {

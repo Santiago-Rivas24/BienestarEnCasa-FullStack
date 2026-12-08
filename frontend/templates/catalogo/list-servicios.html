@@ -396,7 +396,7 @@ document.addEventListener('DOMContentLoaded', function () {
         grid.innerHTML = '';
 
         if (!Array.isArray(servicios) || servicios.length === 0) {
-            grid.innerHTML = '<div class="empty-state">No se encontraron servicios disponibles.</div>';
+                grid.innerHTML = '<div class="empty-state">Aún no hay servicios disponibles en esta categoría.<br><small>Si eres profesional o especialista, cierra sesión y regístrate como <strong>Proveedor</strong> para publicar el primero.</small></div>';
             return;
         }
 

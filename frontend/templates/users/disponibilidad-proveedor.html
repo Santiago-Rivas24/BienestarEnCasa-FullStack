@@ -140,11 +140,6 @@ body { font-family: var(--font-main); }
                     {% if disponibilidad_form.dias.errors %}
                         <div class="availability-message error" role="alert">{{ disponibilidad_form.dias.errors }}</div>
                     {% endif %}
-                    {% for field in disponibilidad_form %}
-                        {% if field.errors and field.name != 'dias' %}
-                            <div class="availability-message error" role="alert">{{ field.label }}: {{ field.errors|striptags }}</div>
-                        {% endif %}
-                    {% endfor %}
 
                     <div class="availability-days">
                         {% for dia in dias %}
