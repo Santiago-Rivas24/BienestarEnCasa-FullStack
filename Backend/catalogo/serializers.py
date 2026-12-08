@@ -2,6 +2,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 from .models import Categoria, Servicio, ContenidoMultimediaServicio, ElementoServicio
 
+
 class ServicioUpdateSerializer(serializers.ModelSerializer):
     #lo actualiza el proveedor despues de valida y aqui solo verifica que coincida antes de enviar al modelo
     class Meta:
@@ -9,6 +10,7 @@ class ServicioUpdateSerializer(serializers.ModelSerializer):
         # Incluye los campos que el proveedor tiene permitido modificar, incluyendo el estado
         fields = ['id', 'nombre', 'descripcion', 'precio', 'duracion_minutos', 'estado']
         read_only_fields = ['id'] # Protege el ID de modificaciones
+
 
 class CategoriaSerializer(serializers.ModelSerializer):
     #para crear la categoria
@@ -25,12 +27,21 @@ class ElementoServicioSerializer(serializers.ModelSerializer):
 
 
 class ContenidoMultimediaServicioSerializer(serializers.ModelSerializer):
-    #para crear  pero de acuerdo al nombre al que pertenece al proveedor deño
+    #para crear pero de acuerdo al nombre al que pertenece al proveedor dueño
     class Meta:
         model = ContenidoMultimediaServicio
         fields = ['id', 'servicio', 'tipo', 'archivo', 'descripcion']
 
     def validate(self, attrs):
+        servicio = attrs.get('servicio', getattr(self.instance, 'servicio', None))
+
+        # Validar máximo 10 archivos multimedia por servicio al crear uno nuevo
+        if self.instance is None and servicio is not None:
+            if ContenidoMultimediaServicio.objects.filter(servicio=servicio).count() >= 10:
+                raise serializers.ValidationError(
+                    {'archivo': 'Solo puedes subir un máximo de 10 archivos por servicio.'}
+                )
+
         # Usa la validación de extensión del modelo también en actualizaciones parciales
         contenido = ContenidoMultimediaServicio(
             tipo=attrs.get('tipo', getattr(self.instance, 'tipo', None)),

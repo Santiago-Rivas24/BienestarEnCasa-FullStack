@@ -2,7 +2,7 @@ from django.db.models import Q
 from django.http import Http404
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters, generics, viewsets, permissions, status
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.decorators import action
 from .models import Categoria, Servicio, ContenidoMultimediaServicio, ElementoServicio
@@ -34,6 +34,7 @@ class ServicioGestionView(generics.RetrieveUpdateAPIView):
     def get_queryset(self):
         """CA1 y CA5: solo servicios del proveedor autenticado."""
         return Servicio.objects.filter(proveedor__perfil_usuario__usuario=self.request.user)
+
 
 class CategoriaViewSet(viewsets.ModelViewSet):
     queryset = Categoria.objects.all()
@@ -79,7 +80,13 @@ class ServicioViewSet(viewsets.ModelViewSet):
         from usuarios.models import PerfilProveedor
         perfil_profesional, _ = PerfilProveedor.objects.get_or_create(perfil_usuario=perfil_usuario)
 
-        # 3. Guardar asignando el proveedor
+        # 3. Validar que el proveedor tenga al menos un horario configurado
+        if not perfil_profesional.disponibilidades.exists():
+            raise ValidationError(
+                "Debes configurar tu horario de trabajo antes de crear un servicio."
+            )
+
+        # 4. Guardar asignando el proveedor
         serializer.save(proveedor=perfil_profesional)
 
     # HU-10: Detalle de servicio
@@ -99,9 +106,6 @@ class ServicioViewSet(viewsets.ModelViewSet):
         """Devuelve únicamente los servicios del proveedor autenticado,
         incluyendo los inactivos, sin importar los de otros proveedores."""
         
-        # Nota importante: Si la función `filtrar_visibles` en `get_queryset` 
-        # oculta los servicios inactivos, cambia `self.get_queryset()` por `super().get_queryset()`
-        # para asegurar que el dueño pueda ver incluso sus servicios inactivos.
         qs = self.get_queryset().filter(
             proveedor__perfil_usuario__usuario=request.user
         )
@@ -109,6 +113,7 @@ class ServicioViewSet(viewsets.ModelViewSet):
         page = self.paginate_queryset(qs)
         serializer = self.get_serializer(page if page is not None else qs, many=True)
         return self.get_paginated_response(serializer.data) if page is not None else Response(serializer.data)
+
 
 class DetalleServicioViewSet(viewsets.ModelViewSet): #para traer los datos del servicio y solo el dueño puede escribir
     """Base para multimedia y elementos: solo el dueño del servicio escribe (HU-08)."""
@@ -118,15 +123,18 @@ class DetalleServicioViewSet(viewsets.ModelViewSet): #para traer los datos del s
 
     def get_queryset(self):
         return filtrar_visibles(super().get_queryset(), self.request.user, 'servicio__')
+
     #de aqui pa abajo verifica que sea la persona que creo el servicio y si no es, no puede modificarlo
     def verificar_servicio(self, serializer):
         servicio = serializer.validated_data.get('servicio') or serializer.instance.servicio
         if not es_dueno_servicio(self.request.user, servicio): #verifica si el dueño 
             raise PermissionDenied("Solo el proveedor dueño del servicio puede modificar su contenido.")
+
     #lo manda a crear
     def perform_create(self, serializer):
         self.verificar_servicio(serializer)
         serializer.save()
+
     #lo manda a actualizar
     def perform_update(self, serializer):
         self.verificar_servicio(serializer)
